@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<vxml version="2.1" xmlns="http://www.w3.org/2001/vxml">
+
+  <!-- Application-wide settings & handlers -->
+  <property name="inputmodes" value="dtmf voice"/>
+  <property name="bargein" value="true"/>
+  <property name="timeout" value="6s"/>
+  <property name="confidencelevel" value="0.5"/>
+
+  <!-- Global error/event handlers -->
+  <catch event="noinput nomatch">
+    <prompt>Sorry, I didn't get that.</prompt>
+    <reprompt/>
+  </catch>
+
+  <catch event="error">
+    <prompt>We’re experiencing technical difficulties. Please try again later.</prompt>
+    <exit/>
+  </catch>
+
+  <!-- MAIN MENU -->
+  <form id="main_menu">
+    <block>
+      <prompt>
+        Welcome to Contoso Services.
+        For account information, say "account" or press 1.
+        For support, say "support" or press 2.
+        To speak to an agent, say "agent" or press 0.
+        To repeat these options, say "repeat" or press 9.
+      </prompt>
+    </block>
+
+    <field name="choice">
+      <grammar type="application/grammar+srgs+xml" mode="voice dtmf" xml:lang="en-US">
+        <!-- SRGS grammar with both voice and DTMF -->
+        <grammar version="1.0" root="TOP" tag-format="semantics/1.0">
+          <rule id="TOP" scope="public">
+            <one-of>
+              <item> account <tag>out="account";</tag></item>
+              <item> support <tag>out="support";</tag></item>
+              <item> agent <tag>out="agent";</tag></item>
+              <item> repeat <tag>out="repeat";</tag></item>
+
+              <!-- DTMF mappings -->
+              <item dtmf="1"><tag>out="account";</tag></item>
+              <item dtmf="2"><tag>out="support";</tag></item>
+              <item dtmf="0"><tag>out="agent";</tag></item>
+              <item dtmf="9"><tag>out="repeat";</tag></item>
+            </one-of>
+          </rule>
+        </grammar>
+        <!-- Note: Some platforms also allow <grammar src="...grxml"/> -->
+      </grammar>
+
+      <filled>
+        <if cond="choice == 'account'">
+          <goto next="#account_menu"/>
+        <elseif cond="choice == 'support'"/>
+          <goto next="#support_menu"/>
+        <elseif cond="choice == 'agent'"/>
+          <goto next="#live_agent"/>
+        <elseif cond="choice == 'repeat'"/>
+          <clear namelist="choice"/>
+          <goto next="#main_menu"/>
+        <else/>
+          <prompt>Sorry, that option isn’t available.</prompt>
+          <clear namelist="choice"/>
+          <reprompt/>
+        </if>
+      </filled>
+    </field>
+
+    <!-- Safety net if user keeps failing -->
+    <catch event="noinput nomatch" count="3">
+      <prompt>Let me transfer you to an agent for assistance.</prompt>
+      <goto next="#live_agent"/>
+    </catch>
+  </form>
+
+  <!-- ACCOUNT MENU (submenu) -->
+  <form id="account_menu">
+    <block>
+      <prompt>
+        Account menu.
+        For balance, say "balance" or press 1.
+        For recent transactions, say "transactions" or press 2.
+        To go back, say "back" or press 9.
+      </prompt>
+    </block>
+
+    <field name="acc_choice">
+      <grammar type="application/grammar+srgs+xml" mode="voice dtmf" xml:lang="en-US">
+        <grammar version="1.0" root="ACC" tag-format="semantics/1.0">
+          <rule id="ACC" scope="public">
+            <one-of>
+              <item> balance <tag>out="balance";</tag></item>
+              <item> transactions <tag>out="transactions";</tag></item>
+              <item> back <tag>out="back";</tag></item>
+
+              <item dtmf="1"><tag>out="balance";</tag></item>
+              <item dtmf="2"><tag>out="transactions";</tag></item>
+              <item dtmf="9"><tag>out="back";</tag></item>
+            </one-of>
+          </rule>
+        </grammar>
+      </grammar>
+
+      <filled>
+        <if cond="acc_choice == 'balance'">
+          <block>
+            <prompt>Your current balance is 1,245 rupees and 50 paise.</prompt>
+            <prompt>Would you like anything else?</prompt>
+          </block>
+          <goto next="#account_menu"/>
+        <elseif cond="acc_choice == 'transactions'"/>
+          <block>
+            <prompt>Your last three transactions were credited 5,000 rupees, debited 750 rupees, and debited 299 rupees.</prompt>
+          </block>
+          <goto next="#account_menu"/>
+        <elseif cond="acc_choice == 'back'"/>
+          <goto next="#main_menu"/>
+        <else/>
+          <prompt>Sorry, that option isn’t available.</prompt>
+          <clear namelist="acc_choice"/>
+          <reprompt/>
+        </if>
+      </filled>
+    </field>
+
+    <catch event="noinput nomatch" count="3">
+      <prompt>Returning to the main menu.</prompt>
+      <goto next="#main_menu"/>
+    </catch>
+  </form>
+
+  <!-- SUPPORT MENU (submenu) -->
+  <form id="support_menu">
+    <block>
+      <prompt>
+        Support menu.
+        For technical support, say "technical" or press 1.
+        For billing support, say "billing" or press 2.
+        To go back, say "back" or press 9.
+      </prompt>
+    </block>
+
+    <field name="sup_choice">
+      <grammar type="application/grammar+srgs+xml" mode="voice dtmf" xml:lang="en-US">
+        <grammar version="1.0" root="SUP" tag-format="semantics/1.0">
+          <rule id="SUP" scope="public">
+            <one-of>
+              <item> technical <tag>out="technical";</tag></item>
+              <item> billing <tag>out="billing";</tag></item>
+              <item> back <tag>out="back";</tag></item>
+
+              <item dtmf="1"><tag>out="technical";</tag></item>
+              <item dtmf="2"><tag>out="billing";</tag></item>
+              <item dtmf="9"><tag>out="back";</tag></item>
+            </one-of>
+          </rule>
+        </grammar>
+      </grammar>
+
+      <filled>
+        <if cond="sup_choice == 'technical'">
+          <block>
+            <prompt>For technical support, please visit support dot contoso dot com or stay on the line.</prompt>
+          </block>
+          <goto next="#live_agent"/>
+        <elseif cond="sup_choice == 'billing'"/>
+          <block>
+            <prompt>For billing, you can update your payment details online. Do you want an agent?</prompt>
+          </block>
+          <goto next="#confirm_agent"/>
+        <elseif cond="sup_choice == 'back'"/>
+          <goto next="#main_menu"/>
+        <else/>
+          <prompt>Sorry, that option isn’t available.</prompt>
+          <clear namelist="sup_choice"/>
+          <reprompt/>
+        </if>
+      </filled>
+    </field>
+
+    <catch event="noinput nomatch" count="3">
+      <prompt>Returning to the main menu.</prompt>
+      <goto next="#main_menu"/>
+    </catch>
+  </form>
+
+  <!-- CONFIRM TRANSFER -->
+  <form id="confirm_agent">
+    <field name="confirm">
+      <prompt>Say "yes" or press 1 to speak to an agent, or say "no" or press 2 to return to the main menu.</prompt>
+      <grammar type="application/grammar+srgs+xml" mode="voice dtmf" xml:lang="en-US">
+        <grammar version="1.0" root="YN" tag-format="semantics/1.0">
+          <rule id="YN" scope="public">
+            <one-of>
+              <item> yes <tag>out="yes";</tag></item>
+              <item> no <tag>out="no";</tag></item>
+
+              <item dtmf="1"><tag>out="yes";</tag></item>
+              <item dtmf="2"><tag>out="no";</tag></item>
+            </one-of>
+          </rule>
+        </grammar>
+      </grammar>
+      <filled>
+        <if cond="confirm == 'yes'">
+          <goto next="#live_agent"/>
+        <elseif cond="confirm == 'no'"/>
+          <goto next="#main_menu"/>
+        <else/>
+          <reprompt/>
+        </if>
+      </filled>
+    </field>
+  </form>
+
+  <!-- LIVE AGENT TRANSFER -->
+  <form id="live_agent">
+    <!-- Replace with your destination number or SIP URI -->
+    <transfer dest="tel:+914412345678" connecttimeout="20s" maxtime="1800s">
+      <prompt>Connecting you to an agent. Please hold.</prompt>
+      <filled>
+        <prompt>Thank you for calling. Goodbye.</prompt>
+        <exit/>
+      </filled>
+      <noinput>
+        <prompt>We’re unable to connect right now. Returning to the main menu.</prompt>
+        <goto next="#main_menu"/>
+      </noinput>
+      <disconnect>
+        <prompt>Call ended. Goodbye.</prompt>
+        <exit/>
+      </disconnect>
+    </transfer>
+  </form>
+
+  <!-- EXIT (optional explicit form) -->
+  <form id="goodbye">
+    <block>
+      <prompt>Thank you for calling. Goodbye.</prompt>
+      <exit/>
+    </block>
+  </form>
+
+</vxml>
